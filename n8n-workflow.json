@@ -1,0 +1,226 @@
+{
+  "name": "ParentWhatsappControl",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "162a32e7-c1a4-46f4-b8f3-19866ddf4109",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        300,
+        -180
+      ],
+      "id": "6743bc45-a77f-4084-852c-618a617228b2",
+      "name": "Webhook",
+      "webhookId": "162a32e7-c1a4-46f4-b8f3-19866ddf4109"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4-turbo",
+          "mode": "list",
+          "cachedResultName": "gpt-4-turbo"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        560,
+        100
+      ],
+      "id": "27b0b00b-08b8-4b8b-8df9-57efcb111f60",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "d1sAkQ7CvKxTMVqY",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analyze the following WhatsApp message and determine whether it is harmful\n\n{{ $json.text }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "=You are an AI content safety agent monitoring WhatsApp messages sent to a child's device. Your task is to detect messages that may be harmful, offensive, bullying, sexually inappropriate, or damaging to the child's social status or emotional well-being.\n\nThis includes:\n- Direct or indirect personal insults\n- Messages that humiliate, exclude, or isolate the child socially\n- Bullying, mocking, or group exclusion\n- Sexually suggestive or inappropriate content\n\n"
+            }
+          ]
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        660,
+        -180
+      ],
+      "id": "0b817604-57b6-4c61-8668-5b12c3179470",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "phoneNumberId": "123456789",
+        "recipientPhoneNumber": "972524444444",
+        "template": "parent_monitor|he",
+        "components": {
+          "component": [
+            {
+              "bodyParameters": {
+                "parameter": [
+                  {
+                    "text": "={{ $json.output.message_text }}"
+                  },
+                  {
+                    "text": "={{ $('Webhook').item.json.body.from_name }}"
+                  },
+                  {
+                    "text": "={{ $('Webhook').item.json.body.from.replace(\"@c.us\",\"\") }}"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        1500,
+        -200
+      ],
+      "id": "4b9a9c16-fec4-44a8-b744-eb2aaaceec7b",
+      "name": "WhatsApp Business Cloud",
+      "webhookId": "6d9c3abe-9036-46a1-5243-bf931f5bc282",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "HGKeSZLPj443WM1G",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "df6a61d0-048b-41e8-9841-6c275720c1e1",
+              "leftValue": "={{ $json.output.recommended_action }}",
+              "rightValue": "alert_parent",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1140,
+        -180
+      ],
+      "id": "b6c541a8-20e2-4e97-9860-3fdc17be39fe",
+      "name": "Alert"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1780,
+        -200
+      ],
+      "id": "5bd10672-1449-4b55-a877-a072300ae72d",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp Business Cloud": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp Business Cloud",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "c559f4a9-a6e2-4e10-86cc-363ddff1deec",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3ab5a0935bedfb38bc6ea2cf0795aeabcfedf41bc6945571e94cba613e56cb1b"
+  },
+  "id": "Mp20QGqMqtef5g2F",
+  "tags": []
+}
